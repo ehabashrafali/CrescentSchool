@@ -26,7 +26,7 @@ public class SettleUpcomingSessionsJob(ISessionsRepository sessionsRepository, T
 
                 StudentAttendanceStatus.Cancelled =>
                     (StudentAttendanceStatus.Cancelled,
-                     InstructorAttendanceStatus.Attend),
+                     InstructorAttendanceStatus.CancelledByStudent),
 
                 _ when s.SessionDateTime <= noAttendanceCutoff
                     && s.FirstJoinedAt is null

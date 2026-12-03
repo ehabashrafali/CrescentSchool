@@ -145,13 +145,10 @@ public class SessionService(ISessionsRepository sessionsRepository, RescheduleSe
     public async Task CancelUpCommingSessionAsync(long meetingId, Role role, CancellationToken cancellationToken = default)
     {
         var session = await sessionsRepository.GetSessionByMeetingIdAsync(meetingId, cancellationToken) ?? throw new InvalidOperationException($"Session with id {meetingId} not found.");
-        var validation = await cancelSessionValidator.ValidateAsync(
-            new CancelSessionValidation(session.SessionDateTime, role), cancellationToken);
+        var validation = await cancelSessionValidator.ValidateAsync(new CancelSessionValidation(session.SessionDateTime, role), cancellationToken);
+
         if (!validation.IsValid)
-        {
-            throw new BusinessValidationException(
-                validation.Errors[0].ErrorMessage);
-        }
+            throw new BusinessValidationException(validation.Errors[0].ErrorMessage);
 
         session.Canceled = role == Role.Student ? StudentAttendanceStatus.Cancelled : StudentAttendanceStatus.CancelledByInstructor;
         await sessionsRepository.UpdateUpComingSessions(session, cancellationToken);
