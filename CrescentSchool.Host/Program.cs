@@ -1,7 +1,7 @@
 using CrescentSchool.BLL.Extensions;
 using CrescentSchool.BLL.Interfaces;
-using CrescentSchool.BLL.Validation;
 using CrescentSchool.BLL.Services;
+using CrescentSchool.BLL.Validation;
 using CrescentSchool.Core.Enums.Jobs;
 using CrescentSchool.Core.ExceptionHandling;
 using CrescentSchool.Core.Extensions;
@@ -82,6 +82,8 @@ public class Program
         builder.Services.AddScoped<IInstructorService, InstructorService>();
         builder.Services.AddScoped<IInstructorsRepository, InstructorsRepository>();
         builder.Services.AddScoped<IStudentsRepository, StudentsRepository>();
+        builder.Services.AddScoped<IParentsRepository, ParentsRepository>();
+        builder.Services.AddScoped<IParentService, ParentService>();
         builder.Services.AddScoped<IStudentService, StudentsService>();
         builder.Services.AddScoped<ISessionsRepository, SessionsRepository>();
         builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
@@ -140,12 +142,15 @@ public class Program
             app.UseSwaggerUI();
         }
 
+        app.MapGet("/health", () => Results.Ok("OK")).AllowAnonymous();
+
         app.UseHttpsRedirection();
 
         app.UseAuthentication();
         app.UseAuthorization();
 
         app.MapControllers();
+
 
         app.Run();
     }
