@@ -84,6 +84,14 @@ public class ParentsRepository(
 
     public async Task DeleteParentAsync(Guid id, CancellationToken cancellationToken)
     {
+        using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
+        var parent = await context
+            .Parents.IgnoreQueryFilters()
+            .Include(p => p.User)
+            .FirstOrDefaultAsync(p => p.Id == id, cancellationToken)
+            ?? throw new NotFoundException("Parent", id);
+
         var students = await context
             .Students.IgnoreQueryFilters()
             .Where(s => s.ParentId == id)
@@ -92,7 +100,16 @@ public class ParentsRepository(
         foreach (var student in students)
             student.ParentId = null;
 
+        context.Parents.Remove(parent);
         await context.SaveChangesAsync(cancellationToken);
+
+        var result = await userManager.DeleteAsync(parent.User);
+        if (!result.Succeeded)
+            throw new InvalidOperationException(
+                string.Join(", ", result.Errors.Select(e => e.Description))
+            );
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<Guid> CreateParentAsync(
