@@ -12,9 +12,78 @@ namespace CrescentSchool.BLL.Services;
 public class SessionService(
     ISessionsRepository sessionsRepository,
     RescheduleSessionValidator rescheduleSessionValidator,
-    CancelSessionValidator cancelSessionValidator
+    CancelSessionValidator cancelSessionValidator,
+    IStudentsRepository studentsRepository,
+    IInstructorsRepository instructorsRepository,
+    IZoomService zoomService,
+    TimeProvider timeProvider
 ) : ISessionService
 {
+    public async Task<TimeTableSessionDto> CreateCompansationUpcomingSessionAsync(
+        CreateCompensationUpcomingSessionDto request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (request.StudentId == Guid.Empty || request.InstructorId == Guid.Empty)
+            throw new BusinessValidationException("Student and instructor IDs are required.");
+
+        if (request.SessionDateTime <= timeProvider.GetUtcNow())
+            throw new BusinessValidationException("The session start time must be in the future.");
+
+        var student = await studentsRepository.GetStudentByIdAsync(
+            request.StudentId,
+            cancellationToken
+        ) ?? throw new NotFoundException($"Student with id {request.StudentId} not found.");
+
+        var instructor = await instructorsRepository.GetByIdAsync(
+            request.InstructorId,
+            cancellationToken
+        ) ?? throw new NotFoundException($"Instructor with id {request.InstructorId} not found.");
+
+        if (string.IsNullOrWhiteSpace(instructor.ZoomUserId))
+            return new TimeTableSessionDto();
+
+        var startTime = request.SessionDateTime.UtcDateTime;
+        if (
+            await sessionsRepository.UpComingSessionExistsAsync(
+                instructor.Id,
+                student.Id,
+                startTime,
+                cancellationToken
+            )
+        )
+            throw new BusinessValidationException(
+                "An upcoming session already exists for this student and instructor at this time."
+            );
+
+        var session = new TimeTableSessionDto
+        {
+            StudentId = student.Id,
+            InstructorId = instructor.Id,
+            StudentName = student.User.FullName,
+            InstructorName = instructor.User.FullName,
+            SessionDateTime = startTime,
+            Duration = request.Duration,
+            IsCompentasion = true,
+        };
+
+        var topic =
+            $"Lesson - {session.StudentName} - {session.InstructorName} - {startTime:yyyy-MM-dd HH:mm}";
+        var meeting = await zoomService.CreateMeetingAsync(
+            instructor.ZoomUserId,
+            topic,
+            startTime,
+            cancellationToken
+        );
+        session.ZoomMeeting = meeting.JoinUrl;
+        session.ZoomMeetingId = meeting.Id;
+        session.Uuid = meeting.Uuid;
+        session.IsCompentasion = true;
+
+        await sessionsRepository.CreateUpComingSessions([session], cancellationToken);
+        return session;
+    }
+
     public async Task<List<GetSessionDto>> GetSessionsByStudentIdAsync(
         Guid studentId,
         CancellationToken cancellationToken = default
@@ -175,7 +244,8 @@ public class SessionService(
                 InstructorId = session.InstructorId,
                 StudentId = session.StudentId,
                 Canceled = session.Canceled,
-                isPendingReschedule = session.IsPendingRescheduled,
+                IsPendingReschedule = session.IsPendingRescheduled,
+                IsCompentasion = session.IsCompentasion,
             }),
         ];
     }

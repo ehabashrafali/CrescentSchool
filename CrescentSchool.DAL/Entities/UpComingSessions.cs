@@ -20,4 +20,5 @@ public class UpComingSessions
     public bool IsJoined { get; set; }
     public StudentAttendanceStatus? Canceled { get; set; } = null;
     public bool IsPendingRescheduled { get; set; } = false;
+    public bool IsCompentasion { get; set; } = false;
 }

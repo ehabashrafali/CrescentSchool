@@ -6,4 +6,5 @@ public enum StudentAttendanceStatus
     Absent = 2,
     Cancelled = 3,
     CancelledByInstructor = 4,
+    Compensation = 5,
 }

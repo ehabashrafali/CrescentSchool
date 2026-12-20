@@ -417,6 +417,9 @@ namespace CrescentSchool.DAL.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool>("IsCompentasion")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsJoined")
                         .HasColumnType("boolean");
 

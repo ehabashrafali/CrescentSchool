@@ -8,18 +8,23 @@ namespace CrescentSchool.DAL.Repositories;
 
 public class SessionsRepository(ApplicationDbContext context) : ISessionsRepository
 {
-    public async Task<Guid?> CreateSession(CreateSessionDto sessionDto, CancellationToken cancellationToken)
+    public async Task<Guid?> CreateSession(
+        CreateSessionDto sessionDto,
+        CancellationToken cancellationToken
+    )
     {
         try
         {
-            var session = new Session(sessionDto.Date.Kind == DateTimeKind.Unspecified
-                                        ? DateTime.SpecifyKind(sessionDto.Date, DateTimeKind.Utc)
-                                        : sessionDto.Date.ToUniversalTime(),
-                                      sessionDto.StudentId,
-                                      sessionDto.InstructorId,
-                                      sessionDto.StudentSessionStatus,
-                                      sessionDto.InstructorSessionStatus,
-                                      sessionDto.Duration);
+            var session = new Session(
+                sessionDto.Date.Kind == DateTimeKind.Unspecified
+                    ? DateTime.SpecifyKind(sessionDto.Date, DateTimeKind.Utc)
+                    : sessionDto.Date.ToUniversalTime(),
+                sessionDto.StudentId,
+                sessionDto.InstructorId,
+                sessionDto.StudentSessionStatus,
+                sessionDto.InstructorSessionStatus,
+                sessionDto.Duration
+            );
             await context.Sessions.AddAsync(session, cancellationToken);
             await context.SaveChangesAsync(cancellationToken);
             return session.Id;
@@ -30,11 +35,14 @@ public class SessionsRepository(ApplicationDbContext context) : ISessionsReposit
         }
     }
 
-    public async Task CreateUpComingSessions(List<TimeTableSessionDto> upcomingSessions, CancellationToken cancellationToken)
+    public async Task CreateUpComingSessions(
+        List<TimeTableSessionDto> upcomingSessions,
+        CancellationToken cancellationToken
+    )
     {
         try
         {
-            var upCommingSessions = upcomingSessions.Select(s => new UpComingSessions
+            var upComingSessions = upcomingSessions.Select(s => new UpComingSessions
             {
                 ZoomMeetingId = s.ZoomMeetingId,
                 ZoomMeetingUuid = s.Uuid,
@@ -45,11 +53,13 @@ public class SessionsRepository(ApplicationDbContext context) : ISessionsReposit
                 StudentName = s.StudentName,
                 ZoomMeeting = s.ZoomMeeting,
                 TotalDuration = s.Duration,
-                SessionDateTime = s.SessionDateTime.Kind == DateTimeKind.Utc
-                    ? s.SessionDateTime
-                    : s.SessionDateTime.ToUniversalTime()
+                IsCompentasion = s.IsCompentasion,
+                SessionDateTime =
+                    s.SessionDateTime.Kind == DateTimeKind.Utc
+                        ? s.SessionDateTime
+                        : s.SessionDateTime.ToUniversalTime(),
             });
-            await context.UpCommingSessions.AddRangeAsync(upCommingSessions, cancellationToken);
+            await context.UpCommingSessions.AddRangeAsync(upComingSessions, cancellationToken);
             await context.SaveChangesAsync(cancellationToken);
         }
         catch (Exception ex)
@@ -68,39 +78,51 @@ public class SessionsRepository(ApplicationDbContext context) : ISessionsReposit
         await context.SaveChangesAsync(cancellation);
     }
 
-    public Task<List<UpComingSessions>> GetInstructorUpComingSessions(Guid instructorId, CancellationToken cancellationToken)
+    public Task<List<UpComingSessions>> GetInstructorUpComingSessions(
+        Guid instructorId,
+        CancellationToken cancellationToken
+    )
     {
-        return context.UpCommingSessions
-            .Where(s => s.InstructorId == instructorId)
+        return context
+            .UpCommingSessions.Where(s => s.InstructorId == instructorId)
             .OrderBy(s => s.SessionDateTime)
             .ToListAsync(cancellationToken);
     }
 
     public Task<Session?> GetSessionByIdAsync(Guid id, CancellationToken cancellationToken)
     {
-        return context.Sessions
-              .Include(s => s.Instructor)
+        return context
+            .Sessions.Include(s => s.Instructor)
                 .ThenInclude(i => i.User)
             .Include(s => s.Student)
                 .ThenInclude(s => s.User)
             .FirstOrDefaultAsync(session => session.Id == id, cancellationToken);
     }
 
-    public async Task<UpComingSessions?> GetSessionByMeetingIdAsync(long meetingId, CancellationToken cancellationToken)
+    public async Task<UpComingSessions?> GetSessionByMeetingIdAsync(
+        long meetingId,
+        CancellationToken cancellationToken
+    )
     {
-        return await context.UpCommingSessions
-            .FirstOrDefaultAsync(session => session.ZoomMeetingId == meetingId, cancellationToken);
+        return await context.UpCommingSessions.FirstOrDefaultAsync(
+            session => session.ZoomMeetingId == meetingId,
+            cancellationToken
+        );
     }
 
-    public async Task<(List<Session>, int)> GetSessionsAsync(int? pageNumber, int? pageSize, CancellationToken cancellationToken)
+    public async Task<(List<Session>, int)> GetSessionsAsync(
+        int? pageNumber,
+        int? pageSize,
+        CancellationToken cancellationToken
+    )
     {
-        IQueryable<Session> query = context.Sessions
-            .AsNoTracking()
+        IQueryable<Session> query = context
+            .Sessions.AsNoTracking()
             .Include(s => s.Instructor)
                 .ThenInclude(i => i.User)
             .Include(s => s.Student)
                 .ThenInclude(st => st.User)
-                .OrderByDescending(s => s.Date);
+            .OrderByDescending(s => s.Date);
         var totalCount = await query.CountAsync(cancellationToken);
 
         if (pageNumber.HasValue && pageSize.HasValue && pageNumber > 0 && pageSize > 0)
@@ -112,69 +134,88 @@ public class SessionsRepository(ApplicationDbContext context) : ISessionsReposit
         return (await query.ToListAsync(cancellationToken), totalCount);
     }
 
-    public async Task<List<Session>> GetSessionsByInstructorIdAndDateAsync(Guid id, DateTimeOffset date, CancellationToken cancellationToken)
+    public async Task<List<Session>> GetSessionsByInstructorIdAndDateAsync(
+        Guid id,
+        DateTimeOffset date,
+        CancellationToken cancellationToken
+    )
     {
         var month = date.Month;
         var year = date.Year;
-        return await context.Sessions
+        return await context
+            .Sessions.Include(s => s.Instructor)
+                .ThenInclude(i => i.User)
+            .Include(s => s.Student)
+                .ThenInclude(s => s.User)
+            .Where(s => s.Instructor.Id == id && s.Date.Month == month && s.Date.Year == year)
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<List<Session>> GetSessionsByInstructorIdAsync(
+        Guid instructorId,
+        CancellationToken cancellationToken
+    ) =>
+        context
+            .Sessions.Where(s => s.InstructorId == instructorId)
             .Include(s => s.Instructor)
                 .ThenInclude(i => i.User)
             .Include(s => s.Student)
                 .ThenInclude(s => s.User)
-            .Where(
-                    s => s.Instructor.Id == id &&
-                    s.Date.Month == month &&
-                    s.Date.Year == year)
             .ToListAsync(cancellationToken);
-    }
 
-    public Task<List<Session>> GetSessionsByInstructorIdAsync(Guid instructorId, CancellationToken cancellationToken)
-         => context.Sessions
-                    .Where(s => s.InstructorId == instructorId)
-                    .Include(s => s.Instructor)
-                        .ThenInclude(i => i.User)
-                    .Include(s => s.Student)
-                        .ThenInclude(s => s.User)
-                    .ToListAsync(cancellationToken);
-
-    public async Task<List<Session>> GetSessionsByStudentIdAndDateAsync(Guid studentId, DateTimeOffset date, CancellationToken cancellationToken)
+    public async Task<List<Session>> GetSessionsByStudentIdAndDateAsync(
+        Guid studentId,
+        DateTimeOffset date,
+        CancellationToken cancellationToken
+    )
     {
         var month = date.Month;
         var year = date.Year;
-        return await context.Sessions
+        return await context
+            .Sessions.Include(s => s.Instructor)
+                .ThenInclude(i => i.User)
+            .Include(s => s.Student)
+                .ThenInclude(s => s.User)
+            .Where(s => s.Student.Id == studentId && s.Date.Month == month && s.Date.Year == year)
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<List<Session>> GetSessionsByStudentIdAsync(
+        Guid studentId,
+        CancellationToken cancellationToken = default
+    ) =>
+        context
+            .Sessions.Where(s => s.Student.Id == studentId)
             .Include(s => s.Instructor)
                 .ThenInclude(i => i.User)
             .Include(s => s.Student)
                 .ThenInclude(s => s.User)
-            .Where(
-                    s => s.Student.Id == studentId &&
-                    s.Date.Month == month &&
-                    s.Date.Year == year)
             .ToListAsync(cancellationToken);
-    }
 
-    public Task<List<Session>> GetSessionsByStudentIdAsync(Guid studentId, CancellationToken cancellationToken = default)
-            => context.Sessions
-                    .Where(s => s.Student.Id == studentId)
-                    .Include(s => s.Instructor)
-                        .ThenInclude(i => i.User)
-                    .Include(s => s.Student)
-                        .ThenInclude(s => s.User)
-                    .ToListAsync(cancellationToken);
-
-    public async Task<List<UpComingSessions>> GetStudentUpComingSessions(Guid studentId, CancellationToken cancellationToken)
-        => await context.UpCommingSessions
-            .Where(s => s.StudentId == studentId)
+    public async Task<List<UpComingSessions>> GetStudentUpComingSessions(
+        Guid studentId,
+        CancellationToken cancellationToken
+    ) =>
+        await context
+            .UpCommingSessions.Where(s => s.StudentId == studentId)
             .OrderBy(s => s.SessionDateTime)
             .ToListAsync(cancellationToken);
 
-    public async Task<List<UpComingSessions>> GetUpComingSessionsToSettleAsync(DateTime utcNow, CancellationToken cancellationToken)
+    public async Task<List<UpComingSessions>> GetUpComingSessionsToSettleAsync(
+        DateTime utcNow,
+        CancellationToken cancellationToken
+    )
     {
         var today = utcNow.Date;
         var yesterday = today.AddDays(-1);
 
-        return await context.UpCommingSessions
-            .Where(s => s.SessionDateTime >= yesterday && s.SessionDateTime < today && s.IsPendingRescheduled == false)
+        return await context
+            .UpCommingSessions.Where(s =>
+                s.SessionDateTime >= yesterday
+                && s.SessionDateTime < today
+                && s.IsPendingRescheduled == false
+                && s.IsCompentasion == false
+            )
             .ToListAsync(cancellationToken);
     }
 
@@ -184,7 +225,10 @@ public class SessionsRepository(ApplicationDbContext context) : ISessionsReposit
         await context.SaveChangesAsync(cancellationToken);
     }
 
-    public Task UpdateUpComingSessions(UpComingSessions session, CancellationToken cancellationToken)
+    public Task UpdateUpComingSessions(
+        UpComingSessions session,
+        CancellationToken cancellationToken
+    )
     {
         context.Update(session);
         return context.SaveChangesAsync(cancellationToken);
@@ -200,16 +244,25 @@ public class SessionsRepository(ApplicationDbContext context) : ISessionsReposit
         Guid instructorId,
         Guid studentId,
         DateTime sessionDateTime,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken
+    ) =>
         await context.UpCommingSessions.AnyAsync(
-            session => session.InstructorId == instructorId &&
-                       session.StudentId == studentId &&
-                       session.SessionDateTime == sessionDateTime,
-            cancellationToken);
+            session =>
+                session.InstructorId == instructorId
+                && session.StudentId == studentId
+                && session.SessionDateTime == sessionDateTime,
+            cancellationToken
+        );
 
-    public async Task<UpComingSessions> GetUpComingSessionByIdAsync(long meetingId, CancellationToken cancellationToken)
+    public async Task<UpComingSessions> GetUpComingSessionByIdAsync(
+        long meetingId,
+        CancellationToken cancellationToken
+    )
     {
-        var session = await context.UpCommingSessions.FirstOrDefaultAsync(s => s.ZoomMeetingId == meetingId, cancellationToken);
+        var session = await context.UpCommingSessions.FirstOrDefaultAsync(
+            s => s.ZoomMeetingId == meetingId,
+            cancellationToken
+        );
         if (session is null)
             throw new NotFoundException($"session with meeting Id {meetingId} not found.");
         return session;
