@@ -5,8 +5,9 @@ namespace CrescentSchool.BLL.Interfaces;
 
 public interface ISessionService
 {
-    Task<TimeTableSessionDto> CreateCompansationUpcomingSessionAsync(
-        CreateCompensationUpcomingSessionDto request,
+    Task<TimeTableSessionDto> CreateUpcomingSessionAsync(
+        CreateUpcomingSessionDto request,
+        bool isCompensation = false,
         CancellationToken cancellationToken = default
     );
     Task<GetSessionsResult> GetSessionsAsync(

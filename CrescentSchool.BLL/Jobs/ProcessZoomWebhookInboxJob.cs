@@ -83,10 +83,6 @@ public class ProcessZoomWebhookInboxJob(
             }
 
             upComing.IsJoined = true;
-
-            if (upComing.FirstJoinedAt is not null && upComing.LastLeftAt > upComing.FirstJoinedAt)
-                upComing.TotalDuration = (SessionDuration)
-                    (int)(upComing.LastLeftAt.Value - upComing.FirstJoinedAt.Value).TotalMinutes;
         }
 
         var processedAt = DateTime.UtcNow;

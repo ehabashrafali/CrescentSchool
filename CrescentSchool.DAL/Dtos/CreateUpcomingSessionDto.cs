@@ -2,7 +2,7 @@ using CrescentSchool.Models.Enums;
 
 namespace CrescentSchool.DAL.Dtos;
 
-public class CreateCompensationUpcomingSessionDto
+public class CreateUpcomingSessionDto
 {
     public Guid StudentId { get; set; }
     public Guid InstructorId { get; set; }

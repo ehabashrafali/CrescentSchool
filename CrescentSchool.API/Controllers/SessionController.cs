@@ -9,14 +9,16 @@ namespace CrescentSchool.API.Controllers;
 [Route("api/sessions")]
 public class SessionController(ISessionService sessionService) : ControllerBase
 {
-    [HttpPost("create-compensation-upcoming-session")]
-    public async Task<IActionResult> CreateCompensationUpcomingSession(
-        [FromBody] CreateCompensationUpcomingSessionDto request,
-        CancellationToken cancellationToken
+    [HttpPost("create-upcoming-session")]
+    public async Task<IActionResult> CreateUpcomingSession(
+        [FromBody] CreateUpcomingSessionDto request,
+        [FromQuery] bool isCompensation = false,
+        CancellationToken cancellationToken = default
     )
     {
-        var result = await sessionService.CreateCompansationUpcomingSessionAsync(
+        var result = await sessionService.CreateUpcomingSessionAsync(
             request,
+            isCompensation,
             cancellationToken
         );
         return Ok(result);

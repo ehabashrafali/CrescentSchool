@@ -19,8 +19,9 @@ public class SessionService(
     TimeProvider timeProvider
 ) : ISessionService
 {
-    public async Task<TimeTableSessionDto> CreateCompansationUpcomingSessionAsync(
-        CreateCompensationUpcomingSessionDto request,
+    public async Task<TimeTableSessionDto> CreateUpcomingSessionAsync(
+        CreateUpcomingSessionDto request,
+        bool isCompensation = false,
         CancellationToken cancellationToken = default
     )
     {
@@ -64,7 +65,7 @@ public class SessionService(
             InstructorName = instructor.User.FullName,
             SessionDateTime = startTime,
             Duration = request.Duration,
-            IsCompentasion = true,
+            IsCompentasion = isCompensation,
         };
 
         var topic =
@@ -78,7 +79,6 @@ public class SessionService(
         session.ZoomMeeting = meeting.JoinUrl;
         session.ZoomMeetingId = meeting.Id;
         session.Uuid = meeting.Uuid;
-        session.IsCompentasion = true;
 
         await sessionsRepository.CreateUpComingSessions([session], cancellationToken);
         return session;
