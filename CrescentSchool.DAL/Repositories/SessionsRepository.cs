@@ -13,8 +13,8 @@ public class SessionsRepository(ApplicationDbContext context) : ISessionsReposit
         CancellationToken cancellationToken
     )
     {
-        var earliestStart = utcNow.AddMinutes(-5);
-        var latestStart = utcNow.AddMinutes(30);
+        var earliestStart = utcNow.AddMinutes(-30);
+        var latestStart = utcNow.AddMinutes(5);
 
         return context
             .UpCommingSessions.AsNoTracking()
