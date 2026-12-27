@@ -51,6 +51,13 @@ public class SessionController(ISessionService sessionService) : ControllerBase
         return Ok(result);
     }
 
+    [HttpGet("live")]
+    public async Task<IActionResult> GetLiveSessions(CancellationToken cancellationToken)
+    {
+        var result = await sessionService.GetLiveSessionsAsync(cancellationToken);
+        return Ok(result);
+    }
+
     [HttpGet("search")]
     public async Task<IActionResult> GetSessions(
         [FromQuery] int? pageNumber,

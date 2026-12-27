@@ -19,6 +19,32 @@ public class SessionService(
     TimeProvider timeProvider
 ) : ISessionService
 {
+    public async Task<List<TimeTableSessionDto>> GetLiveSessionsAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        var sessions = await sessionsRepository.GetLiveSessionsAsync(
+            timeProvider.GetUtcNow().UtcDateTime,
+            cancellationToken
+        );
+
+        return sessions.Select(session => new TimeTableSessionDto
+        {
+            SessionDateTime = session.SessionDateTime,
+            ZoomMeeting = session.ZoomMeeting,
+            StudentName = session.StudentName,
+            InstructorName = session.InstructorName,
+            ZoomMeetingId = session.ZoomMeetingId,
+            Uuid = session.ZoomMeetingUuid,
+            InstructorId = session.InstructorId,
+            StudentId = session.StudentId,
+            Duration = session.TotalDuration,
+            Canceled = session.Canceled,
+            IsPendingReschedule = session.IsPendingRescheduled,
+            IsCompentasion = session.IsCompentasion,
+        }).ToList();
+    }
+
     public async Task<TimeTableSessionDto> CreateUpcomingSessionAsync(
         CreateUpcomingSessionDto request,
         bool isCompensation = false,

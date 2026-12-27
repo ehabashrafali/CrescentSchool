@@ -43,11 +43,25 @@ public class StudentsService(IStudentsRepository studentsRepository, UserManager
         if (studentMonthlyReport is null)
             return null;
 
+        return MapCurrentMonthReport(studentMonthlyReport, id);
+    }
+
+    public async Task<List<MonthlyReportViewDto>> GetCurrentMonthReports(CancellationToken cancellationToken)
+    {
+        var reports = await studentsRepository.GetCurrentMonthReports(cancellationToken);
+        return [.. reports.Select(r => MapCurrentMonthReport(r, r.Student.Id))];
+    }
+
+    private static MonthlyReportViewDto MapCurrentMonthReport(StudentMonthlyReport studentMonthlyReport, Guid id)
+    {
         return new MonthlyReportViewDto
         {
             Id = studentMonthlyReport.Id,
             Date = studentMonthlyReport.Date,
             StudentId = id,
+            StudentName = studentMonthlyReport.Student.User.FullName,
+            InstructorId = studentMonthlyReport.Student.InstructorId,
+            InstructorName = studentMonthlyReport.Student.Instructor?.User.FullName ?? string.Empty,
             Memorization = studentMonthlyReport.Memorization,
             Reading = studentMonthlyReport.Reading,
             NoOfMemorizationAyah = studentMonthlyReport.NoOfMemorizationAyah,

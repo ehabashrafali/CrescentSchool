@@ -11,6 +11,9 @@ internal static class DtoMappings
     {
         Id = r.Id,
         StudentId = studentId,
+        StudentName = r.Student.User.FullName,
+        InstructorId = r.Student.InstructorId,
+        InstructorName = r.Student.Instructor?.User.FullName ?? string.Empty,
         Date = r.Date,
         Memorization = r.Memorization,
         Reading = r.Reading,

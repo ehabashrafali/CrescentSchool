@@ -97,6 +97,8 @@ public class InstructorsRepository(ApplicationDbContext context, UserManager<App
                         .ThenInclude(r => r.TajweedRules)
                     .Include(s => s.StudentMonthlyReports)
                         .ThenInclude(r => r.BasicQuranRecitationRules)
+                    .Include(s => s.Instructor)
+                        .ThenInclude(i => i!.User)
                     .Include(s => s.User)
                     .ToListAsync(cancellationToken);
     }

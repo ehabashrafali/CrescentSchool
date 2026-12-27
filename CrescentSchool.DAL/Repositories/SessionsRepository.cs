@@ -8,6 +8,27 @@ namespace CrescentSchool.DAL.Repositories;
 
 public class SessionsRepository(ApplicationDbContext context) : ISessionsRepository
 {
+    public Task<List<UpComingSessions>> GetLiveSessionsAsync(
+        DateTime utcNow,
+        CancellationToken cancellationToken
+    )
+    {
+        var earliestStart = utcNow.AddMinutes(-5);
+        var latestStart = utcNow.AddMinutes(30);
+
+        return context
+            .UpCommingSessions.AsNoTracking()
+            .Where(session =>
+                session.SessionDateTime >= earliestStart
+                && session.SessionDateTime <= latestStart
+                && session.Canceled == null
+                && !session.IsPendingRescheduled
+            )
+            .OrderBy(session => session.SessionDateTime)
+            .ThenBy(session => session.InstructorName)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<Guid?> CreateSession(
         CreateSessionDto sessionDto,
         CancellationToken cancellationToken

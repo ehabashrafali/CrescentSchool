@@ -85,10 +85,14 @@ public class StudentsRepository(ApplicationDbContext context, UserManager<Applic
         await context.SaveChangesAsync();
     }
     public async Task<List<StudentMonthlyReport>> GetMonthlyReports(Guid id, CancellationToken cancellation)
-        => await context.Students
-            .Where(s => s.Id == id)
-            .Select(s => s.StudentMonthlyReports)
-            .FirstOrDefaultAsync(cancellation) ?? [];
+        => await context.StudentMonthlyReports
+            .Where(r => r.Student.Id == id)
+            .Include(r => r.Student)
+                .ThenInclude(s => s.User)
+            .Include(r => r.Student)
+                .ThenInclude(s => s.Instructor)
+                    .ThenInclude(i => i!.User)
+            .ToListAsync(cancellation);
     public async Task<StudentMonthlyReport?> GetCurrentMonthReport(Guid studentId, CancellationToken cancellationToken)
     {
         var nowUtc = DateTime.UtcNow;
@@ -108,10 +112,44 @@ public class StudentsRepository(ApplicationDbContext context, UserManager<Applic
                 r.Student.Status == StudentStatus.Active &&
                 r.Date >= monthStart &&
                 r.Date < monthEnd)
+            .Include(r => r.Student)
+                .ThenInclude(s => s.User)
+            .Include(r => r.Student)
+                .ThenInclude(s => s.Instructor)
+                    .ThenInclude(i => i!.User)
             .Include(r => r.IslamicStudiesBooks)
             .Include(r => r.TajweedRules)
             .Include(r => r.BasicQuranRecitationRules)
             .FirstOrDefaultAsync(cancellationToken);
+    }
+    public async Task<List<StudentMonthlyReport>> GetCurrentMonthReports(CancellationToken cancellationToken)
+    {
+        var nowUtc = DateTime.UtcNow;
+
+        var monthStart = new DateTime(
+            nowUtc.Year,
+            nowUtc.Month,
+            1,
+            0, 0, 0,
+            DateTimeKind.Utc);
+
+        var monthEnd = monthStart.AddMonths(1);
+
+        return await context.StudentMonthlyReports
+            .AsNoTracking()
+            .Where(r =>
+                r.Student.Status == StudentStatus.Active &&
+                r.Date >= monthStart &&
+                r.Date < monthEnd)
+            .Include(r => r.Student)
+                .ThenInclude(s => s.User)
+            .Include(r => r.Student)
+                .ThenInclude(s => s.Instructor)
+                    .ThenInclude(i => i!.User)
+            .Include(r => r.IslamicStudiesBooks)
+            .Include(r => r.TajweedRules)
+            .Include(r => r.BasicQuranRecitationRules)
+            .ToListAsync(cancellationToken);
     }
     public async Task DeactivateStudent(Guid id, CancellationToken cancellationToken)
     {

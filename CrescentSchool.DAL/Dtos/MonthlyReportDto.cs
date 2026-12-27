@@ -11,6 +11,9 @@ namespace CrescentSchool.DAL.Dtos;
 public abstract class MonthlyReportDto
 {
     public Guid StudentId { get; set; }
+    public string StudentName { get; set; } = string.Empty;
+    public Guid InstructorId { get; set; }
+    public string InstructorName { get; set; } = string.Empty;
     public DateTime Date { get; set; }
     public QuranSurah? Memorization { get; set; }
     public Grade? MemorizationGrade { get; set; }

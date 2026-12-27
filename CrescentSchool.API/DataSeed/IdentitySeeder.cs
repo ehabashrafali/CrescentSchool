@@ -19,6 +19,7 @@ public static class IdentitySeeder
         await SeedRolesAsync(roleManager);
         await SeedSupervisorAsync(userManager);
         await SeedAdminAsync(userManager, environment);
+        await SeedAAcademicAdvisorsync(userManager, environment);
     }
 
     private static async Task SeedRolesAsync(RoleManager<IdentityRole> roleManager)
@@ -29,7 +30,8 @@ public static class IdentitySeeder
             nameof(Role.Instructor),
             nameof(Role.Supervisor),
             nameof(Role.Parent),
-            nameof(Role.Student)
+            nameof(Role.Student),
+            nameof(Role.AcademicAdvisor),
         };
 
         foreach (var role in roles)
@@ -54,7 +56,7 @@ public static class IdentitySeeder
             UserName = email,
             Email = email,
             FirstName = "Supervisor",
-            EmailConfirmed = true
+            EmailConfirmed = true,
         };
 
         var result = await userManager.CreateAsync(supervisorUser, "Supervisor@Crescent26!");
@@ -65,7 +67,8 @@ public static class IdentitySeeder
 
     private static async Task SeedAdminAsync(
         UserManager<ApplicationUser> userManager,
-        IHostEnvironment environment)
+        IHostEnvironment environment
+    )
     {
         const string email = "crescentschoolacademy@gmail.com";
 
@@ -79,7 +82,7 @@ public static class IdentitySeeder
             Email = email,
             FirstName = "Osama",
             LastName = "Gamal",
-            EmailConfirmed = true
+            EmailConfirmed = true,
         };
 
         var result = await userManager.CreateAsync(adminUser, "Admin@Crescent26!");
@@ -87,4 +90,49 @@ public static class IdentitySeeder
         if (result.Succeeded)
             await userManager.AddToRoleAsync(adminUser, nameof(Role.Admin));
     }
+
+    private static async Task SeedAAcademicAdvisorsync(
+        UserManager<ApplicationUser> userManager,
+        IHostEnvironment environment
+    )
+    {
+        const string email = "Academicadvisor@crescentschool.com";
+
+        var existingUser = await userManager.FindByEmailAsync(email);
+        if (existingUser != null)
+        {
+            await EnsureAcademicAdvisorRoleAsync(userManager, existingUser);
+            return;
+        }
+
+        var academicAdvisor = new ApplicationUser
+        {
+            UserName = email,
+            Email = email,
+            FirstName = "academic",
+            LastName = "advisor",
+            EmailConfirmed = true,
+        };
+
+        var result = await userManager.CreateAsync(academicAdvisor, "advisor@Crescent26!");
+
+        if (result.Succeeded)
+            await EnsureAcademicAdvisorRoleAsync(userManager, academicAdvisor);
+    }
+
+    private static async Task EnsureAcademicAdvisorRoleAsync(
+        UserManager<ApplicationUser> userManager,
+        ApplicationUser user
+    )
+    {
+        if (await userManager.IsInRoleAsync(user, nameof(Role.AcademicAdvisor)))
+            return;
+
+        var result = await userManager.AddToRoleAsync(user, nameof(Role.AcademicAdvisor));
+        if (!result.Succeeded)
+            throw new InvalidOperationException(
+                $"Failed to assign AcademicAdvisor role: {string.Join("; ", result.Errors.Select(error => error.Description))}"
+            );
+    }
+
 }

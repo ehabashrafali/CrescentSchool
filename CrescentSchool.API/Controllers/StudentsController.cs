@@ -40,6 +40,13 @@ public class StudentsController(IStudentService studentService) : ControllerBase
     }
 
 
+    [HttpGet("monthly-report")]
+    public async Task<IActionResult> GetCurrentMonthReports(CancellationToken cancellationToken = default)
+    {
+        var result = await studentService.GetCurrentMonthReports(cancellationToken);
+        return Ok(result);
+    }
+
     [HttpGet("monthly-report/{id:guid}")]
     public async Task<IActionResult> GetCurrentMonthReport([FromRoute] Guid id, CancellationToken cancellationToken = default)
     {

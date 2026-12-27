@@ -1,3 +1,6 @@
+using System.Security.Claims;
+using System.Text;
+using CrescentSchool.API.DataSeed;
 using CrescentSchool.BLL.Extensions;
 using CrescentSchool.BLL.Interfaces;
 using CrescentSchool.BLL.Services;
@@ -15,8 +18,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
-using System.Security.Claims;
-using System.Text;
 
 namespace CrescentSchool.Host;
 
@@ -28,42 +29,44 @@ public class Program
 
         builder.AddHangfire();
 
-
         var jwtSettingsSection = builder.Configuration.GetSection("Jwt");
 
         var loggingConfiguration = new ConfigurationBuilder()
-        .AddJsonFile("appsettings.json")
-        .Build();
+            .AddJsonFile("appsettings.json")
+            .Build();
 
         Log.Logger = new LoggerConfiguration()
             .ReadFrom.Configuration(loggingConfiguration)
             .CreateLogger();
 
-        builder.Services.AddAuthentication(options =>
-        {
-            options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-            options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-        })
-        .AddJwtBearer(options =>
-        {
-            options.TokenValidationParameters = new TokenValidationParameters
+        builder
+            .Services.AddAuthentication(options =>
             {
-                ValidateIssuer = true,
-                ValidateAudience = true,
-                ValidateLifetime = true,
-                ValidateIssuerSigningKey = true,
-                ValidIssuer = jwtSettingsSection["Issuer"],
-                ValidAudience = jwtSettingsSection["Audience"],
-                RoleClaimType = ClaimTypes.Role,
-                IssuerSigningKey = new SymmetricSecurityKey(
-                    Encoding.UTF8.GetBytes(jwtSettingsSection["Key"]!)),
-            };
-        });
+                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+            })
+            .AddJwtBearer(options =>
+            {
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    ValidIssuer = jwtSettingsSection["Issuer"],
+                    ValidAudience = jwtSettingsSection["Audience"],
+                    RoleClaimType = ClaimTypes.Role,
+                    IssuerSigningKey = new SymmetricSecurityKey(
+                        Encoding.UTF8.GetBytes(jwtSettingsSection["Key"]!)
+                    ),
+                };
+            });
 
         builder.Services.AddAuthorization();
 
         builder.Services.AddDbContext<ApplicationDbContext>(options =>
-            options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+            options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
+        );
 
         builder.Services.BindOptions<UpcommingSessionsOptions>("UpcommingSessionsOptions");
 
@@ -71,12 +74,13 @@ public class Program
 
         builder.Host.UseSerilog();
 
-        builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
-        {
-            options.User.RequireUniqueEmail = true;
-
-        }).AddEntityFrameworkStores<ApplicationDbContext>()
-          .AddDefaultTokenProviders();
+        builder
+            .Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+            })
+            .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddDefaultTokenProviders();
 
         builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
         builder.Services.AddScoped<IInstructorService, InstructorService>();
@@ -102,19 +106,13 @@ public class Program
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
 
-        builder.Services.AddCors(
-        options =>
+        builder.Services.AddCors(options =>
         {
-            options.AddDefaultPolicy(
-                builder =>
-                {
-                    builder
-                        .AllowAnyOrigin()
-                        .AllowAnyMethod()
-                        .AllowAnyHeader();
-                });
+            options.AddDefaultPolicy(builder =>
+            {
+                builder.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader();
+            });
         });
-
 
         var app = builder.Build();
 
@@ -125,15 +123,15 @@ public class Program
 
         await app.AddHangfireJobsAsync(builder.Configuration);
 
-        app.UseHangfireDashboard("/hangfire", new DashboardOptions
-        {
-            Authorization = [new HangfireDashboardAuthorizationFilter()]
-        });
+        app.UseHangfireDashboard(
+            "/hangfire",
+            new DashboardOptions { Authorization = [new HangfireDashboardAuthorizationFilter()] }
+        );
 
-        //using (var scope = app.Services.CreateScope())
-        //{
-        //    await IdentitySeeder.SeedRolesAndUsersAsync(scope.ServiceProvider);
-        //}
+        using (var scope = app.Services.CreateScope())
+        {
+            await IdentitySeeder.SeedRolesAndUsersAsync(scope.ServiceProvider);
+        }
 
         // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())
@@ -150,7 +148,6 @@ public class Program
         app.UseAuthorization();
 
         app.MapControllers();
-
 
         app.Run();
     }

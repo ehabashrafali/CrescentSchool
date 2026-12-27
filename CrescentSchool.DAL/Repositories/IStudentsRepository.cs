@@ -10,6 +10,7 @@ public interface IStudentsRepository
     public Task AddMonthlyReport(Guid studentId, CreateMonthlyReportDto studentMonthlyReportDto);
     Task<List<StudentMonthlyReport>> GetMonthlyReports(Guid id, CancellationToken cancellation);
     Task<StudentMonthlyReport?> GetCurrentMonthReport(Guid id, CancellationToken cancellationToken);
+    Task<List<StudentMonthlyReport>> GetCurrentMonthReports(CancellationToken cancellationToken);
     Task DeactivateStudent(Guid id, CancellationToken cancellationToken);
     Task ActivateStudent(Guid id, CancellationToken cancellationToken);
     Task UpdateStudentAsync(Student student, CancellationToken cancellationToken);

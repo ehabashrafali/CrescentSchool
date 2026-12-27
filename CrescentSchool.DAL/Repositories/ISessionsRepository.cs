@@ -5,6 +5,7 @@ namespace CrescentSchool.DAL.Repositories;
 
 public interface ISessionsRepository
 {
+    Task<List<UpComingSessions>> GetLiveSessionsAsync(DateTime utcNow, CancellationToken cancellationToken);
     Task<(List<Session> sessions, int totalCount)> GetSessionsAsync(int? pageNumber, int? pageSize, CancellationToken cancellationToken);
     Task<Guid?> CreateSession(CreateSessionDto sessionDto, CancellationToken cancellationToken);
     Task<List<Session>> GetSessionsByInstructorIdAndDateAsync(Guid id, DateTimeOffset date, CancellationToken cancellationToken);

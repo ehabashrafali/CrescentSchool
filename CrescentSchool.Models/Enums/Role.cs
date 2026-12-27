@@ -6,5 +6,6 @@ public enum Role
     Instructor,
     Student,
     Supervisor,
-    Parent
+    Parent,
+    AcademicAdvisor,
 }
