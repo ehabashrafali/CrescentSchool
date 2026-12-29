@@ -128,10 +128,10 @@ public class Program
             new DashboardOptions { Authorization = [new HangfireDashboardAuthorizationFilter()] }
         );
 
-        using (var scope = app.Services.CreateScope())
-        {
-            await IdentitySeeder.SeedRolesAndUsersAsync(scope.ServiceProvider);
-        }
+        // using (var scope = app.Services.CreateScope())
+        // {
+        //     await IdentitySeeder.SeedRolesAndUsersAsync(scope.ServiceProvider);
+        // }
 
         // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())
