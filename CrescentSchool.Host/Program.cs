@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Text;
-using CrescentSchool.API.DataSeed;
 using CrescentSchool.BLL.Extensions;
 using CrescentSchool.BLL.Interfaces;
 using CrescentSchool.BLL.Services;
@@ -39,10 +38,29 @@ public class Program
             .ReadFrom.Configuration(loggingConfiguration)
             .CreateLogger();
 
+        builder.Host.UseSerilog();
+
+        // Database Configuration
+        builder.Services.AddDbContext<ApplicationDbContext>(options =>
+            options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
+        );
+
+        // Identity Configuration
+        // Must be registered before JWT authentication
+        builder
+            .Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+            })
+            .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddDefaultTokenProviders();
+
+        // JWT Authentication Configuration
         builder
             .Services.AddAuthentication(options =>
             {
                 options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+
                 options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
             })
             .AddJwtBearer(options =>
@@ -53,9 +71,12 @@ public class Program
                     ValidateAudience = true,
                     ValidateLifetime = true,
                     ValidateIssuerSigningKey = true,
+
                     ValidIssuer = jwtSettingsSection["Issuer"],
                     ValidAudience = jwtSettingsSection["Audience"],
+
                     RoleClaimType = ClaimTypes.Role,
+
                     IssuerSigningKey = new SymmetricSecurityKey(
                         Encoding.UTF8.GetBytes(jwtSettingsSection["Key"]!)
                     ),
@@ -64,91 +85,119 @@ public class Program
 
         builder.Services.AddAuthorization();
 
-        builder.Services.AddDbContext<ApplicationDbContext>(options =>
-            options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
-        );
-
+        // Options Configuration
         builder.Services.BindOptions<UpcommingSessionsOptions>("UpcommingSessionsOptions");
 
         builder.Services.BindOptions<ZoomOptions>("ZoomOptions");
 
-        builder.Host.UseSerilog();
-
-        builder
-            .Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
-            {
-                options.User.RequireUniqueEmail = true;
-            })
-            .AddEntityFrameworkStores<ApplicationDbContext>()
-            .AddDefaultTokenProviders();
-
+        // Services and Repositories
         builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+
         builder.Services.AddScoped<IInstructorService, InstructorService>();
         builder.Services.AddScoped<IInstructorsRepository, InstructorsRepository>();
+
         builder.Services.AddScoped<IStudentsRepository, StudentsRepository>();
+        builder.Services.AddScoped<IStudentService, StudentsService>();
+
         builder.Services.AddScoped<IParentsRepository, ParentsRepository>();
         builder.Services.AddScoped<IParentService, ParentService>();
-        builder.Services.AddScoped<IStudentService, StudentsService>();
+
         builder.Services.AddScoped<ISessionsRepository, SessionsRepository>();
+        builder.Services.AddScoped<ISessionService, SessionService>();
+
         builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+
+        // Validators
         builder.Services.AddScoped<RescheduleSessionValidator>();
         builder.Services.AddScoped<CancelSessionValidator>();
-        builder.Services.AddScoped<ISessionService, SessionService>();
+
+        // Zoom Integration
         builder.Services.AddHttpClient<IZoomService, ZoomService>();
+
         builder.Services.AddScoped<IZoomWebhookInboxRepository, ZoomWebhookInboxRepository>();
+
         builder.Services.AddScoped<IZoomWebhookInbox, ZoomWebhookInbox>();
 
-        // Register Exception Handling Middleware
+        // Exception Handling Middleware
         builder.Services.AddTransient<ExceptionHandlingMiddleware>();
 
+        // Controllers and Swagger
         builder.Services.AddControllers();
-        // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
 
+        // CORS Configuration
         builder.Services.AddCors(options =>
         {
-            options.AddDefaultPolicy(builder =>
+            options.AddDefaultPolicy(policy =>
             {
-                builder.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader();
+                if (builder.Environment.IsDevelopment())
+                {
+                    policy.AllowAnyOrigin();
+                }
+                else
+                {
+                    policy.WithOrigins(
+                        "https://crescentschoolacademy.com",
+                        "https://www.crescentschoolacademy.com"
+                    );
+                }
+
+                policy.AllowAnyHeader().AllowAnyMethod();
             });
         });
 
         var app = builder.Build();
 
+        // Exception Handling
         app.UseMiddleware<ExceptionHandlingMiddleware>();
 
+        // Request Logging
         app.UseSerilogRequestLogging();
+
+        // Routing
+        app.UseRouting();
+
+        // CORS must run before authentication and authorization
         app.UseCors();
 
+        // Hangfire Jobs
         await app.AddHangfireJobsAsync(builder.Configuration);
 
+        // Hangfire Dashboard
         app.UseHangfireDashboard(
             "/hangfire",
             new DashboardOptions { Authorization = [new HangfireDashboardAuthorizationFilter()] }
         );
 
-        using (var scope = app.Services.CreateScope())
-        {
-            await IdentitySeeder.SeedRolesAndUsersAsync(scope.ServiceProvider);
-        }
+        // Seed Identity Roles and Users
+        // using (var scope = app.Services.CreateScope())
+        // {
+        //     await IdentitySeeder.SeedRolesAndUsersAsync(
+        //         scope.ServiceProvider
+        //     );
+        // }
 
-        // Configure the HTTP request pipeline.
+        // Swagger
         if (app.Environment.IsDevelopment())
         {
             app.UseSwagger();
             app.UseSwaggerUI();
         }
 
-        app.MapGet("/health", () => Results.Ok("OK")).AllowAnonymous();
-
+        // HTTPS Redirection
         app.UseHttpsRedirection();
 
+        // Authentication and Authorization
         app.UseAuthentication();
         app.UseAuthorization();
 
+        // Health Check Endpoint
+        app.MapGet("/health", () => Results.Ok("OK")).AllowAnonymous();
+
+        // Controllers
         app.MapControllers();
 
-        app.Run();
+        await app.RunAsync();
     }
 }
